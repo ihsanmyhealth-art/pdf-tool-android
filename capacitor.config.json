@@ -1,0 +1,8 @@
+{
+  "appId": "com.myname.pdftool",
+  "appName": "PDF Tool",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
