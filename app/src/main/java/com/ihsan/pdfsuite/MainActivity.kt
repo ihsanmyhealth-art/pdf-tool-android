@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var assetLoader: WebViewAssetLoader
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private lateinit var onBackPressedCallback: OnBackPressedCallback
 
     private val startUrl = "https://appassets.androidplatform.net/assets/PDF_tool/index.html"
 
@@ -171,7 +172,6 @@ class MainActivity : AppCompatActivity() {
                     if (uri.host == "appassets.androidplatform.net") {
                         return false
                     }
-                    // Open external links in browser/custom app
                     return try {
                         startActivity(Intent(Intent.ACTION_VIEW, uri))
                         true
@@ -192,7 +192,9 @@ class MainActivity : AppCompatActivity() {
         webView.setDownloadListener { url, _, contentDisposition, mimetype, _ ->
             if (url.startsWith("data:")) {
                 val fileName = extractFileName(contentDisposition, mimetype)
-                val cleanMime = mimetype.ifBlank { url.substringAfter("data:", "").substringBefore(";", "application/octet-stream") }
+                val cleanMime = mimetype.ifBlank {
+                    url.substringAfter("data:", "").substringBefore(";", "application/octet-stream")
+                }
                 saveBase64ToDownloads(url, fileName, cleanMime)
             } else if (url.startsWith("blob:")) {
                 val fileName = extractFileName(contentDisposition, mimetype)
@@ -308,8 +310,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun extractFileName(contentDisposition: String?, mimetype: String?): String {
         val match = contentDisposition?.let {
-            Regex("""filename\*?=(?:UTF-8''|")?([^";
-]+)""", RegexOption.IGNORE_CASE).find(it)
+            Regex("""filename\*?=(?:UTF-8''|")?([^";\r\n]+)""", RegexOption.IGNORE_CASE).find(it)
         }
         val raw = match?.groupValues?.getOrNull(1)?.trim()
         if (!raw.isNullOrBlank()) return raw
@@ -324,13 +325,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun escapeJsString(s: String): String {
-        val escaped = s.replace("\", "\\")
-            .replace(""", "\"")
-            .replace("
-", "\n")
-            .replace("
-", "\r")
-        return ""$escaped""
+        val escaped = s.replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("\n", "\\n")
+            .replace("\r", "\\r")
+        return "\"$escaped\""
     }
 
     private fun saveBase64ToDownloads(base64Data: String, fileName: String, mimeType: String) {
@@ -425,8 +424,6 @@ class MainActivity : AppCompatActivity() {
         }
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
     }
-
-    private lateinit var onBackPressedCallback: OnBackPressedCallback
 
     inner class DownloadBridge {
         @JavascriptInterface
