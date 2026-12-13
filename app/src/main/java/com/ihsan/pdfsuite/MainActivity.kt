@@ -93,6 +93,9 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupWebView() {
         val webView = binding.webView
+        webView.isFocusable = true
+        webView.isFocusableInTouchMode = true
+
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
@@ -108,7 +111,7 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
             useWideViewPort = true
             loadWithOverviewMode = true
-            setSupportMultipleWindows(true)
+            setSupportMultipleWindows(false)
         }
 
         webView.addJavascriptInterface(DownloadBridge(), "AndroidDownload")
@@ -406,6 +409,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupSwipeRefresh() {
+        binding.swipeRefresh.setOnChildScrollUpCallback { _, _ ->
+            binding.webView.canScrollVertically(-1)
+        }
         binding.swipeRefresh.setOnRefreshListener {
             binding.webView.reload()
         }
