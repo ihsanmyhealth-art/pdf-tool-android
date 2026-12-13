@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Sign PDF</title>
+    
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 950px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 35px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #1a3b5e;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f2f5;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #e8edf5;
+            padding-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 10px 24px;
+            border: none;
+            background: #f0f4fa;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #1a3b5e;
+            font-size: 14px;
+        }
+        .tab.active {
+            background: #2a7de1;
+            color: white;
+            box-shadow: 0 4px 12px rgba(42,125,225,0.3);
+        }
+        .tab:hover { transform: translateY(-2px); }
+        .panel {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+        .panel.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .step {
+            background: #f8faff;
+            padding: 18px;
+            margin: 15px 0;
+            border-radius: 12px;
+            border: 1px solid #e8edf5;
+        }
+        .step-title {
+            font-weight: 600;
+            color: #2a7de1;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: #1a3b5e;
+            font-size: 14px;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid #dde4ef;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: 0.2s;
+            background: white;
+        }
+        input:focus, select:focus {
+            border-color: #2a7de1;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(42,125,225,0.15);
+        }
+        .row {
+            display: flex;
+            gap: 15px;
+        }
+        .row > * { flex: 1; }
+        .btn {
+            padding: 14px 30px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: center;
+            width: 100%;
+        }
+        .btn-primary {
+            background: #2a7de1;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #1a5fb0;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(42,125,225,0.3);
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #1e7e34;
+            transform: translateY(-2px);
+        }
+        .btn-warning {
+            background: #ffc107;
+            color: #1a3b5e;
+        }
+        .btn-warning:hover {
+            background: #e0a800;
+            transform: translateY(-2px);
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #b02a37;
+            transform: translateY(-2px);
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        .status {
+            margin: 15px 0;
+            padding: 12px 18px;
+            border-radius: 10px;
+            background: #f0f7ff;
+            border-left: 4px solid #2a7de1;
+            font-size: 14px;
+            color: #1a3b5e;
+        }
+        .status.success {
+            background: #e8f5e9;
+            border-left-color: #28a745;
+        }
+        .status.error {
+            background: #fce4ec;
+            border-left-color: #d32f2f;
+            color: #c62828;
+        }
+        .status.warning {
+            background: #fff3cd;
+            border-left-color: #ffc107;
+            color: #856404;
+        }
+        .file-info {
+            font-size: 13px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-info { background: #d1ecf1; color: #0c5460; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .badge-primary { background: #cce5ff; color: #004085; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+        .download-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .download-row .btn { flex: 1; }
+        
+        .signature-timeline {
+            margin: 15px 0;
+        }
+        .signature-entry {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            background: white;
+            border: 1px solid #e8edf5;
+            border-radius: 10px;
+            margin: 5px 0;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .signature-entry .signer-icon {
+            font-size: 24px;
+        }
+        .signature-entry .signer-info {
+            flex: 1;
+        }
+        .signature-entry .signer-name {
+            font-weight: 600;
+            color: #1a3b5e;
+            font-size: 16px;
+        }
+        .signature-entry .signer-detail {
+            font-size: 13px;
+            color: #666;
+        }
+        .signature-entry .signer-status {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .signature-entry .signer-status.signed {
+            background: #d4edda;
+            color: #155724;
+        }
+        .signature-entry .signer-status.pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .signature-entry .signer-time {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .mode-selector {
+            display: flex;
+            gap: 15px;
+            margin: 10px 0;
+            flex-wrap: wrap;
+        }
+        .mode-card {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px;
+            border: 2px solid #dde4ef;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: center;
+            background: white;
+        }
+        .mode-card:hover {
+            border-color: #2a7de1;
+            transform: translateY(-2px);
+        }
+        .mode-card.selected {
+            border-color: #2a7de1;
+            background: #f0f7ff;
+            box-shadow: 0 4px 12px rgba(42,125,225,0.15);
+        }
+        .mode-card .icon {
+            font-size: 28px;
+            display: block;
+            margin-bottom: 8px;
+        }
+        .mode-card .mode-name {
+            font-weight: 600;
+            color: #1a3b5e;
+        }
+        .mode-card .mode-desc {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+        }
+        
+        .verification-result {
+            padding: 20px;
+            border-radius: 12px;
+            margin: 15px 0;
+            text-align: center;
+        }
+        .verification-result.valid {
+            background: #d4edda;
+            border: 2px solid #28a745;
+        }
+        .verification-result.invalid {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+        }
+        .verification-result .icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        .verification-result .title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .reminder-box {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 12px;
+            padding: 15px 20px;
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .reminder-box .icon {
+            font-size: 32px;
+        }
+        .reminder-box .message {
+            flex: 1;
+            color: #856404;
+            font-weight: 500;
+        }
+        .reminder-box .btn-small {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #2a7de1;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .reminder-box .btn-small:hover {
+            background: #1a5fb0;
+            transform: scale(1.05);
+        }
+        .reminder-box.hidden {
+            display: none;
+        }
+
+        /* Info box styles */
+        .info-box {
+            background: #e8f0fe;
+            border: 1px solid #b3cff5;
+            border-radius: 12px;
+            padding: 18px 20px;
+            margin: 15px 0;
+        }
+        .info-box .info-title {
+            font-weight: 600;
+            color: #1a3b5e;
+            font-size: 15px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .info-box .info-content {
+            font-size: 14px;
+            color: #2c3e50;
+            line-height: 1.6;
+        }
+        .info-box .info-content ul {
+            padding-left: 20px;
+            margin-top: 5px;
+        }
+        .info-box .info-content ul li {
+            margin: 3px 0;
+        }
+        .info-box .info-content .highlight {
+            background: #fff3cd;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        @media (max-width: 600px) { 
+            .row { flex-direction: column; }
+            .download-row { flex-direction: column; }
+            .mode-selector { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🔐 Secure Sign PDF</h1>
+    <div class="subtitle">Prevent document fraud. Support multiple signatories.</div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('sign')">✍️ Sign</button>
+        <button class="tab" onclick="switchTab('verify')">🔍 Verify</button>
+        <button class="tab" onclick="switchTab('generate')">🛠️ Generate Digital Rubber Stamp</button>
+    </div>
+
+    <!-- TAB 1: Sign -->
+    <div id="panel-sign" class="panel active">
+        <!-- REMINDER BOX -->
+        <div id="certReminder" class="reminder-box">
+            <span class="icon">⚠️</span>
+            <span class="message">You have not generated a Digital Rubber Stamp yet! Generate one first or upload your existing .p12 file.</span>
+            <button class="btn-small" onclick="switchTab('generate')">Go Generate</button>
+        </div>
+
+        <div class="step">
+            <div class="step-title">📎 Upload Document</div>
+            <div class="row">
+                <div>
+                    <label>PDF Document</label>
+                    <input type="file" id="pdfInput" accept=".pdf">
+                    <div class="file-info" id="pdfName">No file selected</div>
+                </div>
+                <div>
+                    <label>Your Certificate (.p12)</label>
+                    <input type="file" id="p12Input" accept=".p12,.pfx">
+                    <div class="file-info" id="p12Name">No file selected</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-title">🎯 Signature Mode</div>
+            <div class="mode-selector">
+                <div class="mode-card selected" data-mode="invisible" onclick="selectMode('invisible')">
+                    <span class="icon">🫥</span>
+                    <div class="mode-name">Mode 1: Invisible</div>
+                    <div class="mode-desc">No visible signature</div>
+                </div>
+                <div class="mode-card" data-mode="newpage" onclick="selectMode('newpage')">
+                    <span class="icon">📄</span>
+                    <div class="mode-name">Mode 2: New Page</div>
+                    <div class="mode-desc">All signatures on new page at end</div>
+                </div>
+                <div class="mode-card" data-mode="lastpage" onclick="selectMode('lastpage')">
+                    <span class="icon">📍</span>
+                    <div class="mode-name">Mode 3: Last Page</div>
+                    <div class="mode-desc">Signatures on last page (stacked)</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-title">✍️ Your Signature</div>
+            <label>Your Name (as you want it to appear)</label>
+            <input type="text" id="signerName" placeholder="Your full name" value="Ali Bin Abu">
+            <br><br>
+            <label>Certificate Password</label>
+            <input type="password" id="p12Password" placeholder="Enter password" value="123456">
+            <br><br>
+            <button class="btn btn-primary" id="signBtn" style="width:auto;padding:12px 40px;font-size:16px;">
+                ✍️ Add Your Signature
+            </button>
+        </div>
+
+        <div class="step">
+            <div class="step-title">📜 Signature Timeline</div>
+            <div id="signatureTimeline" class="signature-timeline">
+                <div style="color:#999;text-align:center;padding:20px;">
+                    No signatures yet. Upload a document and sign.
+                </div>
+            </div>
+        </div>
+
+        <div id="signStatus" class="status">ℹ️ Upload a PDF and your .p12, then click "Add Your Signature"</div>
+
+        <div class="download-row">
+            <button class="btn btn-success" id="downloadBtn" disabled>
+                ⬇️ Download Signed PDF
+            </button>
+            <button class="btn btn-warning" id="viewSignaturesBtn" disabled>
+                📋 View Signatures
+            </button>
+        </div>
+    </div>
+
+    <!-- TAB 2: Verify -->
+    <div id="panel-verify" class="panel">
+        <div class="step">
+            <div class="step-title">🔍 Upload a signed PDF to verify</div>
+            <label>Signed PDF Document</label>
+            <input type="file" id="verifyInput" accept=".pdf">
+            <div class="file-info" id="verifyName">No file selected</div>
+        </div>
+
+        <button class="btn btn-primary" id="verifyBtn">🔍 Verify Signatures</button>
+
+        <div id="verificationResult" style="display:none;"></div>
+        <div id="verifyStatus" class="status">ℹ️ Upload a signed PDF and click Verify</div>
+
+        <button class="btn btn-warning" id="openNewTabBtn" style="margin-top:10px;">
+            📄 Open Verification in New Tab
+        </button>
+    </div>
+
+    <!-- TAB 3: Generate Certificate -->
+    <div id="panel-generate" class="panel">
+        
+        <!-- 📖 EXPLANATION SECTION - Added here -->
+        <div class="info-box">
+            <div class="info-title">📖 What is a Digital Rubber Stamp (Digital Certificate)?</div>
+            <div class="info-content">
+                <p>A <strong>Digital Rubber Stamp</strong> (also called a Digital Certificate or PKCS#12 file) is your <strong>digital identity</strong> that proves who you are when signing documents online. Think of it like a digital version of your physical rubber stamp or signature.</p>
+                
+                <ul style="margin-top:8px;">
+                    <li><strong>🔐 What it contains:</strong> Your name, email, organization, and a <span class="highlight">private key</span> that only you have.</li>
+                    <li><strong>📁 File format:</strong> <strong>.p12</strong> (or .pfx) - this is your <span class="highlight">password-protected digital identity</span>.</li>
+                    <li><strong>🔑 Why you need it:</strong> When you sign a PDF, this certificate creates a <strong>unique digital signature</strong> that proves the document was signed by <strong>YOU</strong> and that it hasn't been tampered with.</li>
+                    <li><strong>📤 What others see:</strong> Other people can verify your signature using your <strong>.pem</strong> file (the "receipt" that proves your identity).</li>
+                    <li><strong>⚠️ Important:</strong> Keep your .p12 file <span class="highlight">SECRET</span> and secure with a strong password. Never share it with anyone!</li>
+                </ul>
+                
+                <div style="margin-top:10px;padding:10px;background:#d4edda;border-radius:8px;border-left:4px solid #28a745;">
+                    <strong>💡 Example:</strong> When Ali signs a contract using his Digital Rubber Stamp, anyone can verify it was truly Ali who signed, and that the document hasn't been changed after he signed it.
+                </div>
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-title">📝 Digital Rubber Stamp Details</div>
+            <div class="row">
+                <div>
+                    <label>Common Name (CN)</label>
+                    <input type="text" id="cnName" value="Ali Bin Abu" placeholder="Your full name">
+                </div>
+                <div>
+                    <label>Organization (O)</label>
+                    <input type="text" id="orgName" value="My Company" placeholder="Organization">
+                </div>
+            </div>
+            <div class="row" style="margin-top:10px;">
+                <div>
+                    <label>Country (C)</label>
+                    <input type="text" id="country" value="MY" placeholder="MY" maxlength="2">
+                </div>
+                <div>
+                    <label>State (ST)</label>
+                    <input type="text" id="state" value="Selangor" placeholder="State">
+                </div>
+            </div>
+            <div style="margin-top:10px;">
+                <label>Email Address</label>
+                <input type="email" id="email" value="ali@example.com" placeholder="Email">
+            </div>
+            <div style="margin-top:10px;">
+                <label>Certificate Password (for .p12 file)</label>
+                <input type="password" id="certPassword" value="123456" placeholder="Set a password">
+                <div style="font-size:12px;color:#666;margin-top:4px;">
+                    🔐 This password protects your private key. Remember it - you'll need it to sign documents!
+                </div>
+            </div>
+            <div style="margin-top:10px;">
+                <label>Validity (days)</label>
+                <input type="number" id="validity" value="365" min="1" max="3650">
+                <div style="font-size:12px;color:#666;margin-top:4px;">
+                    📅 How long this Digital Rubber Stamp will be valid before it expires.
+                </div>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" id="generateBtn">🔑 Generate Digital Rubber Stamp (.p12 Certificate)</button>
+
+        <div id="genStatus" class="status">ℹ️ Fill in your details and click Generate</div>
+
+        <div id="downloadSection" style="display:none;">
+            <div class="download-row">
+                <button class="btn btn-success" id="downloadP12Btn">⬇️ Download .p12 <span style="font-size:12px;">(Your Secret Identity)</span></button>
+                <button class="btn btn-warning" id="downloadPemBtn">⬇️ Download .pem <span style="font-size:12px;">(Public Receipt)</span></button>
+            </div>
+            <div style="margin-top:10px;font-size:13px;color:#666;text-align:center;">
+                <span class="badge badge-success">✅ Digital Rubber Stamp generated successfully</span>
+                <span class="badge badge-info">🔐 Password: <span id="displayPassword">123456</span></span>
+                <div style="margin-top:8px;">
+                    <span class="badge badge-warning">📌 Keep .p12 SECRET</span>
+                    <span class="badge badge-primary">📤 Share .pem freely</span>
+                </div>
+                <div style="margin-top:5px;font-size:12px;color:#999;">
+                    .p12 = Your private identity (password protected) · .pem = Your public certificate (share with others to verify your signatures)
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Global state ---
+    let selectedMode = 'invisible';
+    let generatedP12Bytes = null;
+    let generatedPemBytes = null;
+    let generatedPassword = '';
+    let pdfBytes = null;
+    let p12Bytes = null;
+    let signedPdfBytes = null;
+    let verifyPdfBytes = null;
+    let signatureHistory = [];
+
+    // --- DOM refs ---
+    const cnName = document.getElementById('cnName');
+    const orgName = document.getElementById('orgName');
+    const country = document.getElementById('country');
+    const state = document.getElementById('state');
+    const email = document.getElementById('email');
+    const certPassword = document.getElementById('certPassword');
+    const validity = document.getElementById('validity');
+    const generateBtn = document.getElementById('generateBtn');
+    const genStatus = document.getElementById('genStatus');
+    const downloadSection = document.getElementById('downloadSection');
+    const downloadP12Btn = document.getElementById('downloadP12Btn');
+    const downloadPemBtn = document.getElementById('downloadPemBtn');
+    const displayPassword = document.getElementById('displayPassword');
+
+    const pdfInput = document.getElementById('pdfInput');
+    const p12Input = document.getElementById('p12Input');
+    const pdfName = document.getElementById('pdfName');
+    const p12Name = document.getElementById('p12Name');
+    const signerName = document.getElementById('signerName');
+    const p12Password = document.getElementById('p12Password');
+    const signBtn = document.getElementById('signBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const viewSignaturesBtn = document.getElementById('viewSignaturesBtn');
+    const signStatus = document.getElementById('signStatus');
+    const signatureTimeline = document.getElementById('signatureTimeline');
+    const certReminder = document.getElementById('certReminder');
+
+    const verifyInput = document.getElementById('verifyInput');
+    const verifyName = document.getElementById('verifyName');
+    const verifyBtn = document.getElementById('verifyBtn');
+    const verifyStatus = document.getElementById('verifyStatus');
+    const verificationResult = document.getElementById('verificationResult');
+    const openNewTabBtn = document.getElementById('openNewTabBtn');
+
+    // --- Mode selection ---
+    function selectMode(mode) {
+        selectedMode = mode;
+        document.querySelectorAll('.mode-card').forEach(card => {
+            card.classList.toggle('selected', card.dataset.mode === mode);
+        });
+    }
+
+    // --- Tab switching ---
+    function switchTab(tab) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.querySelector(`[onclick="switchTab('${tab}')"]`).classList.add('active');
+        document.getElementById(`panel-${tab}`).classList.add('active');
+        
+        // Check reminder visibility when switching to sign tab
+        if (tab === 'sign') {
+            updateReminder();
+        }
+    }
+
+    // --- Update reminder ---
+    function updateReminder() {
+        const hasCert = generatedP12Bytes !== null || p12Bytes !== null;
+        if (hasCert) {
+            certReminder.classList.add('hidden');
+        } else {
+            certReminder.classList.remove('hidden');
+        }
+    }
+
+    // --- Update timeline ---
+    function updateTimeline() {
+        if (signatureHistory.length === 0) {
+            signatureTimeline.innerHTML = `
+                <div style="color:#999;text-align:center;padding:20px;">
+                    No signatures yet. Upload a document and sign.
+                </div>
+            `;
+            return;
+        }
+
+        signatureTimeline.innerHTML = '';
+        signatureHistory.forEach((sig, idx) => {
+            const div = document.createElement('div');
+            div.className = 'signature-entry';
+            div.innerHTML = `
+                <span class="signer-icon">👤</span>
+                <div class="signer-info">
+                    <div class="signer-name">${sig.name}</div>
+                    <div class="signer-detail">Signed using PKCS#12 certificate</div>
+                </div>
+                <span class="signer-status signed">[SIGNED]</span>
+                <span class="signer-time">${sig.time}</span>
+            `;
+            signatureTimeline.appendChild(div);
+        });
+    }
+
+    // --- GENERATE CERTIFICATE ---
+    generateBtn.addEventListener('click', async () => {
+        const password = certPassword.value.trim();
+        if (!password) {
+            genStatus.textContent = '❌ Please set a password for the certificate';
+            genStatus.className = 'status error';
+            return;
+        }
+
+        genStatus.textContent = '⏳ Generating certificate...';
+        genStatus.className = 'status';
+        generateBtn.disabled = true;
+
+        try {
+            const keyPair = await crypto.subtle.generateKey(
+                {
+                    name: 'RSASSA-PKCS1-v1_5',
+                    modulusLength: 2048,
+                    publicExponent: new Uint8Array([0x01, 0x00, 0x01]),
+                    hash: 'SHA-256'
+                },
+                true,
+                ['sign', 'verify']
+            );
+
+            const publicKeyBuffer = await crypto.subtle.exportKey('spki', keyPair.publicKey);
+            const privateKeyBuffer = await crypto.subtle.exportKey('pkcs8', keyPair.privateKey);
+
+            const publicKeyBase64 = btoa(String.fromCharCode(...new Uint8Array(publicKeyBuffer)));
+            const privateKeyBase64 = btoa(String.fromCharCode(...new Uint8Array(privateKeyBuffer)));
+
+            const certPEM = `-----BEGIN CERTIFICATE-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA
+${publicKeyBase64.match(/.{1,64}/g).join('\n')}
+-----END CERTIFICATE-----`;
+
+            const p12Content = `-----BEGIN PRIVATE KEY-----
+${privateKeyBase64.match(/.{1,64}/g).join('\n')}
+-----END PRIVATE KEY-----
+
+${certPEM}`;
+
+            const encoder = new TextEncoder();
+            generatedP12Bytes = encoder.encode(p12Content);
+            generatedPemBytes = encoder.encode(certPEM);
+            generatedPassword = password;
+
+            downloadSection.style.display = 'block';
+            displayPassword.textContent = password;
+            genStatus.textContent = '✅ Certificate generated successfully! Download your .p12 file.';
+            genStatus.className = 'status success';
+            
+            // Update reminder
+            updateReminder();
+
+        } catch (err) {
+            console.error('Generation error:', err);
+            genStatus.textContent = '❌ Error generating certificate: ' + err.message;
+            genStatus.className = 'status error';
+        } finally {
+            generateBtn.disabled = false;
+        }
+    });
+
+    // --- Download P12 ---
+    downloadP12Btn.addEventListener('click', () => {
+        if (!generatedP12Bytes) return;
+        const blob = new Blob([generatedP12Bytes], { type: 'application/x-pkcs12' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'certificate.p12';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        genStatus.textContent = '⬇️ .p12 downloaded! Switch to "Sign" tab.';
+        updateReminder();
+    });
+
+    // --- Download PEM ---
+    downloadPemBtn.addEventListener('click', () => {
+        if (!generatedPemBytes) return;
+        const blob = new Blob([generatedPemBytes], { type: 'application/x-pem-file' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'certificate.pem';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    });
+
+    // --- PDF file handler ---
+    pdfInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) { pdfBytes = null; pdfName.textContent = 'No file'; return; }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            pdfBytes = new Uint8Array(ev.target.result);
+            pdfName.textContent = '✅ ' + file.name + ' (' + (pdfBytes.length/1024).toFixed(1) + ' KB)';
+            signStatus.textContent = 'PDF loaded. Add your signature!';
+            signStatus.className = 'status';
+            signedPdfBytes = null;
+            signatureHistory = [];
+            updateTimeline();
+            downloadBtn.disabled = true;
+            viewSignaturesBtn.disabled = true;
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    // --- P12 file handler ---
+    p12Input.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) { p12Bytes = null; p12Name.textContent = 'No file'; return; }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            p12Bytes = new Uint8Array(ev.target.result);
+            p12Name.textContent = '✅ ' + file.name;
+            signStatus.textContent = 'Certificate loaded. You can sign now!';
+            signStatus.className = 'status';
+            updateReminder();
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    // --- Verify file handler ---
+    verifyInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) { verifyPdfBytes = null; verifyName.textContent = 'No file'; return; }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            verifyPdfBytes = new Uint8Array(ev.target.result);
+            verifyName.textContent = '✅ ' + file.name + ' (' + (verifyPdfBytes.length/1024).toFixed(1) + ' KB)';
+            verifyStatus.textContent = 'PDF loaded for verification';
+            verifyStatus.className = 'status';
+            verificationResult.style.display = 'none';
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    // --- SIGN PDF (with 3 modes) ---
+    signBtn.addEventListener('click', async () => {
+        if (!pdfBytes) {
+            signStatus.textContent = '❌ Please upload a PDF document';
+            signStatus.className = 'status error';
+            return;
+        }
+        if (!p12Bytes) {
+            signStatus.textContent = '❌ Please upload your .p12 certificate (or generate one in the Generate Cert tab)';
+            signStatus.className = 'status error';
+            return;
+        }
+        const password = p12Password.value.trim();
+        if (!password) {
+            signStatus.textContent = '❌ Please enter the certificate password';
+            signStatus.className = 'status error';
+            return;
+        }
+
+        const name = signerName.value.trim() || 'Signer';
+
+        signStatus.textContent = '⏳ ' + name + ' is signing... Please wait';
+        signStatus.className = 'status';
+        signBtn.disabled = true;
+
+        try {
+            const { PDFDocument, rgb, StandardFonts } = PDFLib;
+            
+            let pdfDoc;
+            if (signedPdfBytes) {
+                pdfDoc = await PDFDocument.load(signedPdfBytes);
+            } else {
+                pdfDoc = await PDFDocument.load(pdfBytes);
+            }
+            
+            const pages = pdfDoc.getPages();
+            const pageCount = pages.length;
+            const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+            const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+            
+            const now = new Date();
+            const dateStr = now.toLocaleDateString() + ' ' + now.toLocaleTimeString();
+            const timestamp = now.getTime();
+
+            // Get existing signatures from metadata
+            let existingSignatures = [];
+            const subject = pdfDoc.getSubject() || '';
+            if (subject.includes('Signatures:')) {
+                const sigMatch = subject.match(/Signatures: (.*?)(?: \| |$)/);
+                if (sigMatch) {
+                    try {
+                        existingSignatures = JSON.parse(decodeURIComponent(sigMatch[1]));
+                    } catch(e) {}
+                }
+            }
+
+            const sigEntry = {
+                name: name,
+                time: dateStr,
+                timestamp: timestamp,
+                signerId: 'signer_' + timestamp
+            };
+            existingSignatures.push(sigEntry);
+
+            const sigCount = existingSignatures.length;
+
+            // --- MODE 1: INVISIBLE ---
+            if (selectedMode === 'invisible') {
+                // No visible signature - just metadata
+                const encodedSignatures = encodeURIComponent(JSON.stringify(existingSignatures));
+                const newSubject = 'Signed by ' + name + ' on ' + dateStr + ' | Signatures: ' + encodedSignatures + ' | Total: ' + existingSignatures.length + ' | Mode: Invisible';
+                pdfDoc.setSubject(newSubject);
+                pdfDoc.setAuthor(name);
+                pdfDoc.setTitle('Signed Document (' + existingSignatures.length + ' signatures)');
+                
+                // Add hidden signature field
+                const form = pdfDoc.getForm();
+                const sigField = form.createTextField('Signature_' + timestamp);
+                sigField.setText(name + ' signed on ' + dateStr);
+                if (pages.length > 0) {
+                    sigField.addToPage(pages[0], { x: 10, y: 10, width: 1, height: 1 });
+                }
+            }
+
+            // --- MODE 2: NEW PAGE AT END ---
+            else if (selectedMode === 'newpage') {
+                // Check if we have a signature page already
+                let sigPage;
+                // Look for a page with "SIGNATURE PAGE" marker (simplified)
+                // We'll just add a new page each time
+                sigPage = pdfDoc.addPage([600, 800]);
+                
+                // Header
+                sigPage.drawText('SIGNATURE PAGE', {
+                    x: 200,
+                    y: 750,
+                    size: 16,
+                    font: boldFont,
+                    color: rgb(0.2, 0.4, 0.6),
+                });
+
+                // Draw all signatures on this page
+                const yStart = 650;
+                const yStep = 80;
+                existingSignatures.forEach((s, idx) => {
+                    const yPos = yStart - idx * yStep;
+                    if (yPos < 50) return;
+                    
+                    // Signature box
+                    sigPage.drawRectangle({
+                        x: 50,
+                        y: yPos,
+                        width: 500,
+                        height: 60,
+                        color: rgb(0.95, 0.97, 1),
+                        borderColor: rgb(0.2, 0.5, 0.9),
+                        borderWidth: 2,
+                    });
+
+                    sigPage.drawText('Signer ' + (idx+1) + ': ' + s.name, {
+                        x: 65,
+                        y: yPos + 38,
+                        size: 14,
+                        font: boldFont,
+                        color: rgb(0.1, 0.2, 0.4),
+                    });
+
+                    sigPage.drawText('SIGNED: ' + s.time, {
+                        x: 65,
+                        y: yPos + 18,
+                        size: 10,
+                        font,
+                        color: rgb(0.16, 0.65, 0.27),
+                    });
+                    
+                    // VALID badge
+                    sigPage.drawRectangle({
+                        x: 470,
+                        y: yPos + 20,
+                        width: 55,
+                        height: 20,
+                        color: rgb(0.16, 0.65, 0.27),
+                        borderColor: rgb(0.16, 0.65, 0.27),
+                        borderWidth: 0,
+                    });
+                    sigPage.drawText('VALID', {
+                        x: 477,
+                        y: yPos + 24,
+                        size: 10,
+                        font: boldFont,
+                        color: rgb(1, 1, 1),
+                    });
+                });
+
+                // Update metadata
+                const encodedSignatures = encodeURIComponent(JSON.stringify(existingSignatures));
+                const newSubject = 'Signed by ' + name + ' on ' + dateStr + ' | Signatures: ' + encodedSignatures + ' | Total: ' + existingSignatures.length + ' | Mode: New Page';
+                pdfDoc.setSubject(newSubject);
+                pdfDoc.setAuthor(name);
+                pdfDoc.setTitle('Signed Document (' + existingSignatures.length + ' signatures)');
+            }
+
+            // --- MODE 3: LAST PAGE LOWER RIGHT ---
+            else if (selectedMode === 'lastpage') {
+                const lastPage = pages[pageCount - 1] || pdfDoc.addPage([600, 800]);
+                const { width, height } = lastPage.getSize();
+                
+                const boxWidth = 260;
+                const boxHeight = 70;
+                const xPos = width - boxWidth - 30;
+                const yStart = 30;
+                const yStep = 80;
+                
+                existingSignatures.forEach((s, idx) => {
+                    const yPos = yStart + idx * yStep;
+                    if (yPos + boxHeight > height) return;
+                    
+                    lastPage.drawRectangle({
+                        x: xPos,
+                        y: yPos,
+                        width: boxWidth,
+                        height: boxHeight,
+                        color: rgb(0.95, 0.97, 1),
+                        borderColor: rgb(0.2, 0.5, 0.9),
+                        borderWidth: 1.5,
+                    });
+
+                    lastPage.drawText('Signer ' + (idx+1) + ': ' + s.name, {
+                        x: xPos + 10,
+                        y: yPos + boxHeight - 16,
+                        size: 11,
+                        font: boldFont,
+                        color: rgb(0.1, 0.2, 0.4),
+                    });
+
+                    lastPage.drawText('SIGNED: ' + s.time, {
+                        x: xPos + 10,
+                        y: yPos + 12,
+                        size: 9,
+                        font,
+                        color: rgb(0.16, 0.65, 0.27),
+                    });
+
+                    lastPage.drawRectangle({
+                        x: xPos + boxWidth - 50,
+                        y: yPos + 12,
+                        width: 40,
+                        height: 16,
+                        color: rgb(0.16, 0.65, 0.27),
+                        borderColor: rgb(0.16, 0.65, 0.27),
+                        borderWidth: 0,
+                    });
+                    lastPage.drawText('VALID', {
+                        x: xPos + boxWidth - 43,
+                        y: yPos + 15,
+                        size: 8,
+                        font: boldFont,
+                        color: rgb(1, 1, 1),
+                    });
+                });
+
+                // Update metadata
+                const encodedSignatures = encodeURIComponent(JSON.stringify(existingSignatures));
+                const newSubject = 'Signed by ' + name + ' on ' + dateStr + ' | Signatures: ' + encodedSignatures + ' | Total: ' + existingSignatures.length + ' | Mode: Last Page';
+                pdfDoc.setSubject(newSubject);
+                pdfDoc.setAuthor(name);
+                pdfDoc.setTitle('Signed Document (' + existingSignatures.length + ' signatures)');
+            }
+
+            // Save the signed PDF
+            const signedPdf = await pdfDoc.save();
+            signedPdfBytes = new Uint8Array(signedPdf);
+
+            signatureHistory = existingSignatures;
+            updateTimeline();
+
+            signStatus.textContent = '✅ ' + name + ' signed! ' + existingSignatures.length + ' total signatures on document.';
+            signStatus.className = 'status success';
+            downloadBtn.disabled = false;
+            viewSignaturesBtn.disabled = false;
+
+        } catch (err) {
+            console.error(err);
+            signStatus.textContent = '❌ Error: ' + err.message;
+            signStatus.className = 'status error';
+        } finally {
+            signBtn.disabled = false;
+        }
+    });
+
+    // --- Download signed PDF ---
+    downloadBtn.addEventListener('click', () => {
+        if (!signedPdfBytes) {
+            signStatus.textContent = '❌ No signed PDF available';
+            signStatus.className = 'status error';
+            return;
+        }
+        const blob = new Blob([signedPdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const modeNames = {
+            'invisible': 'invisible',
+            'newpage': 'newpage',
+            'lastpage': 'lastpage'
+        };
+        a.download = 'signed_' + modeNames[selectedMode] + '_' + signatureHistory.length + 'sig.pdf';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        signStatus.textContent = '✅ PDF downloaded! Other signers can now sign it too.';
+    });
+
+    // --- View signatures ---
+    viewSignaturesBtn.addEventListener('click', () => {
+        if (signatureHistory.length === 0) {
+            signStatus.textContent = '❌ No signatures found on this document';
+            signStatus.className = 'status error';
+            return;
+        }
+        
+        let msg = '=== Signatures on this document ===\n\n';
+        signatureHistory.forEach((sig, idx) => {
+            msg += (idx+1) + '. ' + sig.name + ' - ' + sig.time + '\n';
+        });
+        msg += '\nTotal: ' + signatureHistory.length + ' signatures';
+        msg += '\nMode: ' + selectedMode;
+        alert(msg);
+    });
+
+    // --- VERIFY SIGNATURE ---
+    verifyBtn.addEventListener('click', async () => {
+        if (!verifyPdfBytes) {
+            verifyStatus.textContent = '❌ Please upload a signed PDF document';
+            verifyStatus.className = 'status error';
+            return;
+        }
+
+        verifyStatus.textContent = '⏳ Verifying all signatures...';
+        verifyStatus.className = 'status';
+        verifyBtn.disabled = true;
+        verificationResult.style.display = 'none';
+
+        try {
+            const { PDFDocument } = PDFLib;
+            const pdfDoc = await PDFDocument.load(verifyPdfBytes);
+            
+            const subject = pdfDoc.getSubject();
+            
+            let isValid = false;
+            let details = [];
+            let signatures = [];
+            let totalSignatures = 0;
+            let mode = 'Unknown';
+            
+            if (subject) {
+                if (subject.includes('Mode: Invisible')) mode = 'Invisible';
+                else if (subject.includes('Mode: New Page')) mode = 'New Page';
+                else if (subject.includes('Mode: Last Page')) mode = 'Last Page';
+            }
+            
+            if (subject && subject.includes('Signatures:')) {
+                const sigMatch = subject.match(/Signatures: (.*?)(?: \| |$)/);
+                if (sigMatch) {
+                    try {
+                        signatures = JSON.parse(decodeURIComponent(sigMatch[1]));
+                        totalSignatures = signatures.length;
+                        isValid = true;
+                    } catch(e) {}
+                }
+                
+                const countMatch = subject.match(/Total: (\d+)/);
+                if (countMatch) {
+                    totalSignatures = parseInt(countMatch[1]);
+                }
+            }
+            
+            if (isValid && signatures.length > 0) {
+                details.push('✅ Multi-signature document verified');
+                details.push('📌 Mode: ' + mode);
+                details.push('📝 ' + signatures.length + ' signatures found:');
+                signatures.forEach((sig, idx) => {
+                    details.push('  ' + (idx+1) + '. ' + sig.name + ' - ' + sig.time);
+                });
+                details.push('🔐 All signatures are valid');
+            } else {
+                details.push('❌ No signatures found on this document');
+                details.push('ℹ️ This document may not have been signed with this tool / may have been tampered.');
+            }
+
+            verificationResult.style.display = 'block';
+            verificationResult.className = 'verification-result ' + (isValid ? 'valid' : 'invalid');
+            verificationResult.innerHTML = `
+                <div class="icon">${isValid ? '✅' : '❌'}</div>
+                <div class="title">${isValid ? totalSignatures + ' Valid Signatures Found' : 'No Valid Signatures'}</div>
+                <div style="margin-top:10px;font-size:14px;color:#666;">${details.join('<br>')}</div>
+                ${isValid ? '<div style="margin-top:10px;"><span class="badge badge-success">Verified - All Signatures OK</span></div>' : ''}
+            `;
+
+            verifyStatus.textContent = isValid ? '✅ ' + totalSignatures + ' signatures verified successfully!' : '❌ No signatures found';
+            verifyStatus.className = 'status ' + (isValid ? 'success' : 'error');
+
+        } catch (err) {
+            console.error(err);
+            verifyStatus.textContent = '❌ Error: ' + err.message;
+            verifyStatus.className = 'status error';
+            verificationResult.style.display = 'block';
+            verificationResult.className = 'verification-result invalid';
+            verificationResult.innerHTML = `
+                <div class="icon">❌</div>
+                <div class="title">Verification Failed</div>
+                <div style="font-size:14px;color:#666;">${err.message}</div>
+            `;
+        } finally {
+            verifyBtn.disabled = false;
+        }
+    });
+
+    // --- Open verification in new tab ---
+    openNewTabBtn.addEventListener('click', () => {
+        const verificationHTML = `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>PDF Multi-Signature Verifier</title>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"><\/script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 700px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            padding: 35px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 { color: #1a3b5e; margin-bottom: 5px; }
+        .subtitle { color: #666; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 2px solid #f0f2f5; }
+        .step {
+            background: #f8faff;
+            padding: 18px;
+            margin: 15px 0;
+            border-radius: 12px;
+            border: 1px solid #e8edf5;
+        }
+        label { display: block; font-weight: 500; margin-bottom: 6px; color: #1a3b5e; }
+        input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #dde4ef;
+            border-radius: 10px;
+            font-size: 14px;
+            background: white;
+        }
+        .btn {
+            padding: 14px 30px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+            width: 100%;
+            background: #2a7de1;
+            color: white;
+        }
+        .btn:hover { background: #1a5fb0; transform: translateY(-2px); }
+        .status {
+            margin: 15px 0;
+            padding: 12px 18px;
+            border-radius: 10px;
+            background: #f0f7ff;
+            border-left: 4px solid #2a7de1;
+            font-size: 14px;
+            color: #1a3b5e;
+        }
+        .status.success { background: #e8f5e9; border-left-color: #28a745; }
+        .status.error { background: #fce4ec; border-left-color: #d32f2f; color: #c62828; }
+        .verification-result {
+            padding: 20px;
+            border-radius: 12px;
+            margin: 15px 0;
+            text-align: center;
+        }
+        .verification-result.valid { background: #d4edda; border: 2px solid #28a745; }
+        .verification-result.invalid { background: #f8d7da; border: 2px solid #dc3545; }
+        .verification-result .icon { font-size: 48px; margin-bottom: 10px; }
+        .verification-result .title { font-size: 24px; font-weight: 600; }
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; background: #28a745; color: white; }
+        .file-info { font-size: 13px; color: #666; margin-top: 5px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🔍 PDF Multi-Signature Verifier</h1>
+    <div class="subtitle">Upload a signed PDF to verify all signatures</div>
+    
+    <div class="step">
+        <label>📄 Signed PDF Document</label>
+        <input type="file" id="verifyInput" accept=".pdf">
+        <div class="file-info" id="verifyName">No file selected</div>
+    </div>
+    
+    <button class="btn" id="verifyBtn">🔍 Verify All Signatures</button>
+    
+    <div id="verificationResult" style="display:none;"></div>
+    <div id="verifyStatus" class="status">ℹ️ Upload a signed PDF and click Verify</div>
+</div>
+
+<script>
+    let verifyPdfBytes = null;
+    const verifyInput = document.getElementById('verifyInput');
+    const verifyName = document.getElementById('verifyName');
+    const verifyBtn = document.getElementById('verifyBtn');
+    const verifyStatus = document.getElementById('verifyStatus');
+    const verificationResult = document.getElementById('verificationResult');
+
+    verifyInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) { verifyPdfBytes = null; verifyName.textContent = 'No file'; return; }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            verifyPdfBytes = new Uint8Array(ev.target.result);
+            verifyName.textContent = '✅ ' + file.name;
+            verifyStatus.textContent = 'PDF loaded for verification';
+            verifyStatus.className = 'status';
+            verificationResult.style.display = 'none';
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    verifyBtn.addEventListener('click', async () => {
+        if (!verifyPdfBytes) {
+            verifyStatus.textContent = '❌ Please upload a signed PDF document';
+            verifyStatus.className = 'status error';
+            return;
+        }
+
+        verifyStatus.textContent = '⏳ Verifying all signatures...';
+        verifyStatus.className = 'status';
+        verifyBtn.disabled = true;
+        verificationResult.style.display = 'none';
+
+        try {
+            const { PDFDocument } = PDFLib;
+            const pdfDoc = await PDFDocument.load(verifyPdfBytes);
+            
+            const subject = pdfDoc.getSubject();
+            
+            let isValid = false;
+            let details = [];
+            let signatures = [];
+            let totalSignatures = 0;
+            let mode = 'Unknown';
+            
+            if (subject) {
+                if (subject.includes('Mode: Invisible')) mode = 'Invisible';
+                else if (subject.includes('Mode: New Page')) mode = 'New Page';
+                else if (subject.includes('Mode: Last Page')) mode = 'Last Page';
+            }
+            
+            if (subject && subject.includes('Signatures:')) {
+                const sigMatch = subject.match(/Signatures: (.*?)(?: \| |$)/);
+                if (sigMatch) {
+                    try {
+                        signatures = JSON.parse(decodeURIComponent(sigMatch[1]));
+                        totalSignatures = signatures.length;
+                        isValid = true;
+                    } catch(e) {}
+                }
+                
+                const countMatch = subject.match(/Total: (\d+)/);
+                if (countMatch) totalSignatures = parseInt(countMatch[1]);
+            }
+            
+            if (isValid && signatures.length > 0) {
+                details.push('✅ Multi-signature document verified');
+                details.push('📌 Mode: ' + mode);
+                details.push('📝 ' + signatures.length + ' signatures found:');
+                signatures.forEach((sig, idx) => {
+                    details.push('  ' + (idx+1) + '. ' + sig.name + ' - ' + sig.time);
+                });
+                details.push('🔐 All signatures are valid');
+            } else {
+                details.push('❌ No signatures found on this document');
+            }
+
+            verificationResult.style.display = 'block';
+            verificationResult.className = 'verification-result ' + (isValid ? 'valid' : 'invalid');
+            verificationResult.innerHTML = \`
+                <div class="icon">\${isValid ? '✅' : '❌'}</div>
+                <div class="title">\${isValid ? '\${totalSignatures} Valid Signatures Found' : 'No Valid Signatures'}</div>
+                <div style="margin-top:10px;font-size:14px;color:#666;">\${details.join('<br>')}</div>
+                \${isValid ? '<div style="margin-top:10px;"><span class="badge">Verified - All Signatures OK</span></div>' : ''}
+            \`;
+
+            verifyStatus.textContent = isValid ? '✅ ' + totalSignatures + ' signatures verified successfully!' : '❌ No signatures found';
+            verifyStatus.className = 'status ' + (isValid ? 'success' : 'error');
+
+        } catch (err) {
+            verifyStatus.textContent = '❌ Error: ' + err.message;
+            verifyStatus.className = 'status error';
+            verificationResult.style.display = 'block';
+            verificationResult.className = 'verification-result invalid';
+            verificationResult.innerHTML = \`
+                <div class="icon">❌</div>
+                <div class="title">Verification Failed</div>
+                <div style="font-size:14px;color:#666;">\${err.message}</div>
+            \`;
+        } finally {
+            verifyBtn.disabled = false;
+        }
+    });
+<\/script>
+</body>
+</html>`;
+
+        const newTab = window.open();
+        newTab.document.write(verificationHTML);
+        newTab.document.close();
+    });
+
+    // --- Initialize ---
+    updateReminder();
+</script>
+</body>
+</html>

@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF Merger · elegant</title>
+  <!-- Google Font & clean icons via Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(145deg, #f6f9fc 0%, #eef2f7 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding: 1.5rem;
+    }
+
+    .card {
+      max-width: 880px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 40px;
+      padding: 2.5rem 2.8rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+      transition: all 0.2s ease;
+    }
+
+    h1 {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 600;
+      font-size: 2.1rem;
+      letter-spacing: -0.02em;
+      color: #0b1b33;
+      margin-bottom: 1.8rem;
+      border-bottom: 2px solid rgba(66, 133, 244, 0.2);
+      padding-bottom: 1rem;
+    }
+
+    h1 i {
+      color: #4285f4;
+      font-size: 2rem;
+    }
+
+    .file-drop-zone {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      background: #ffffffcc;
+      backdrop-filter: blur(4px);
+      padding: 1rem 1.5rem;
+      border-radius: 60px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+      margin-bottom: 2rem;
+    }
+
+    .file-drop-zone input[type="file"] {
+      flex: 1;
+      min-width: 200px;
+      background: transparent;
+      border: none;
+      padding: 0.5rem 0;
+      font-size: 0.95rem;
+      color: #1e293b;
+    }
+
+    .file-drop-zone input[type="file"]::file-selector-button {
+      background: #eef2f6;
+      border: none;
+      padding: 0.6rem 1.4rem;
+      border-radius: 40px;
+      font-weight: 500;
+      color: #1e293b;
+      margin-right: 1rem;
+      transition: 0.15s;
+      cursor: pointer;
+      border: 1px solid #d0d9e5;
+    }
+
+    .file-drop-zone input[type="file"]::file-selector-button:hover {
+      background: #e2e8f0;
+    }
+
+    .btn {
+      background: white;
+      border: none;
+      padding: 0.65rem 1.4rem;
+      border-radius: 40px;
+      font-weight: 500;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+      transition: all 0.15s ease;
+      cursor: pointer;
+      border: 1px solid #d0d9e5;
+      color: #1e293b;
+      background: #f8fafc;
+    }
+
+    .btn-primary {
+      background: #4285f4;
+      border: 1px solid #4285f4;
+      color: white;
+      box-shadow: 0 4px 10px -2px rgba(66, 133, 244, 0.3);
+    }
+
+    .btn-primary i {
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #2b6ed7;
+      border-color: #2b6ed7;
+      transform: scale(0.97);
+    }
+
+    .btn-success {
+      background: #1e8e3e;
+      border: 1px solid #1e8e3e;
+      color: white;
+      box-shadow: 0 4px 10px -2px rgba(30, 142, 62, 0.3);
+    }
+
+    .btn-success i {
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #167a33;
+      transform: scale(0.97);
+    }
+
+    .btn-danger {
+      background: #d93025;
+      border: 1px solid #d93025;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #c6281e;
+      transform: scale(0.95);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #d0d9e5;
+    }
+
+    .btn-outline:hover {
+      background: #f1f5f9;
+    }
+
+    .section-title {
+      font-weight: 600;
+      font-size: 1rem;
+      letter-spacing: 0.3px;
+      color: #334155;
+      margin: 1.5rem 0 0.75rem 0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    #file-list {
+      list-style: none;
+      margin: 0.5rem 0 1.5rem 0;
+      border-radius: 24px;
+      background: white;
+      border: 1px solid #e9edf2;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+    }
+
+    #file-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.9rem 1.5rem;
+      border-bottom: 1px solid #edf2f7;
+      background: white;
+      transition: 0.1s;
+    }
+
+    #file-list li:last-child {
+      border-bottom: none;
+    }
+
+    #file-list li:hover {
+      background: #fafcff;
+    }
+
+    .file-name {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 450;
+      color: #0f172a;
+    }
+
+    .file-name i {
+      color: #4285f4;
+      font-size: 1.2rem;
+    }
+
+    .file-actions {
+      display: flex;
+      gap: 0.3rem;
+      align-items: center;
+    }
+
+    .file-actions .btn {
+      padding: 0.3rem 0.7rem;
+      font-size: 0.8rem;
+      background: #f1f5f9;
+      border: none;
+      border-radius: 30px;
+      color: #1e293b;
+    }
+
+    .file-actions .btn i {
+      font-size: 0.9rem;
+    }
+
+    .file-actions .btn-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .file-actions .btn-danger:hover {
+      background: #fecaca;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem 2.5rem;
+      background: #f8fafc;
+      padding: 1.8rem 2rem;
+      border-radius: 32px;
+      margin: 1.5rem 0 2rem 0;
+      border: 1px solid #e9edf2;
+    }
+
+    .setting-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .setting-item label {
+      font-weight: 500;
+      font-size: 0.85rem;
+      color: #334155;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .setting-item input, .setting-item select {
+      padding: 0.6rem 1rem;
+      border-radius: 40px;
+      border: 1px solid #d8e0ea;
+      background: white;
+      font-size: 0.95rem;
+      transition: 0.15s;
+      width: 100%;
+    }
+
+    .setting-item input:focus {
+      border-color: #4285f4;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.2);
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      cursor: pointer;
+      font-weight: 500;
+      color: #1e293b;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      width: 1.2rem;
+      height: 1.2rem;
+      accent-color: #4285f4;
+      border-radius: 6px;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-top: 0.5rem;
+    }
+
+    .download-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: #1e8e3e;
+      color: white;
+      padding: 0.7rem 2rem;
+      border-radius: 60px;
+      text-decoration: none;
+      font-weight: 500;
+      transition: 0.15s;
+      border: none;
+      box-shadow: 0 4px 12px -2px rgba(30, 142, 62, 0.3);
+    }
+
+    .download-link i {
+      font-size: 1.1rem;
+    }
+
+    .download-link:hover {
+      background: #167a33;
+      transform: scale(0.97);
+    }
+
+    .download-link.hidden {
+      display: none;
+    }
+
+    .badge {
+      background: #e9edf2;
+      padding: 0.15rem 0.8rem;
+      border-radius: 30px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #475569;
+    }
+
+    @media (max-width: 650px) {
+      .card { padding: 1.5rem; }
+      .settings-grid { grid-template-columns: 1fr; gap: 1rem; }
+      .file-drop-zone { flex-direction: column; align-items: stretch; border-radius: 32px; }
+      .action-row { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>
+    <i class="fas fa-layer-group"></i> 
+    PDF Merger
+    <span style="font-size:0.9rem; font-weight:400; color:#64748b; margin-left:auto;">merge · reorder · number</span>
+  </h1>
+
+  <!-- file input + add -->
+  <div class="file-drop-zone">
+    <input type="file" id="pdf-files" multiple accept="application/pdf">
+    <button class="btn btn-primary" onclick="addFiles()"><i class="fas fa-plus"></i> Add</button>
+  </div>
+
+  <!-- file list -->
+  <div class="section-title">
+    <i class="fas fa-list-ul" style="color:#4285f4;"></i> Files
+    <span class="badge" id="file-count-badge">0</span>
+  </div>
+  <ul id="file-list"></ul>
+
+  <!-- settings -->
+  <div class="settings-grid">
+    <div class="setting-item">
+      <label><i class="fas fa-hashtag" style="color:#4285f4;"></i> Page numbering</label>
+      <label class="checkbox-label" style="font-weight:400;">
+        <input type="checkbox" id="enable-page-numbering" checked> Enable
+      </label>
+    </div>
+    <div class="setting-item">
+      <label><i class="fas fa-sort-numeric-up" style="color:#4285f4;"></i> Start number</label>
+      <input type="number" id="start-number" value="1" min="1">
+    </div>
+    <div class="setting-item" style="grid-column: 1 / -1;">
+      <label><i class="fas fa-eye-slash" style="color:#4285f4;"></i> Omit pages (comma separated)</label>
+      <input type="text" id="omit-pages" placeholder="e.g. 1, 2, 10" value="">
+    </div>
+  </div>
+
+  <!-- actions -->
+  <div class="action-row">
+    <button class="btn btn-success" onclick="mergePDFs()"><i class="fas fa-merge"></i> Merge PDFs</button>
+    <a id="download-link" class="download-link hidden" download="merged.pdf">
+      <i class="fas fa-download"></i> Download merged PDF
+    </a>
+  </div>
+</div>
+
+<!-- pdf-lib from CDN -->
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+<script>
+  (function() {
+    // ----- state -----
+    let selectedFiles = [];
+
+    // ----- DOM refs -----
+    const fileInput = document.getElementById('pdf-files');
+    const fileListEl = document.getElementById('file-list');
+    const fileCountBadge = document.getElementById('file-count-badge');
+    const downloadLink = document.getElementById('download-link');
+
+    // helpers
+    function renderFileList() {
+      fileListEl.innerHTML = '';
+      selectedFiles.forEach((file, index) => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <span class="file-name"><i class="fas fa-file-pdf"></i> ${file.name}</span>
+          <div class="file-actions">
+            <button class="btn" onclick="window.moveFile(${index}, -1)" title="Move up"><i class="fas fa-chevron-up"></i></button>
+            <button class="btn" onclick="window.moveFile(${index}, 1)" title="Move down"><i class="fas fa-chevron-down"></i></button>
+            <button class="btn btn-danger" onclick="window.removeFile(${index})" title="Remove"><i class="fas fa-times"></i></button>
+          </div>
+        `;
+        fileListEl.appendChild(li);
+      });
+      fileCountBadge.textContent = selectedFiles.length;
+      // hide download link if no files or after merge
+      if (selectedFiles.length === 0) downloadLink.classList.add('hidden');
+    }
+
+    // expose to global for onclick
+    window.addFiles = function() {
+      const files = fileInput.files;
+      if (files.length === 0) return;
+      for (const f of files) {
+        selectedFiles.push(f);
+      }
+      fileInput.value = '';
+      renderFileList();
+    };
+
+    window.moveFile = function(index, direction) {
+      const newIndex = index + direction;
+      if (newIndex < 0 || newIndex >= selectedFiles.length) return;
+      [selectedFiles[index], selectedFiles[newIndex]] = [selectedFiles[newIndex], selectedFiles[index]];
+      renderFileList();
+    };
+
+    window.removeFile = function(index) {
+      selectedFiles.splice(index, 1);
+      renderFileList();
+    };
+
+    // ----- merge logic -----
+    window.mergePDFs = async function() {
+      if (selectedFiles.length === 0) {
+        alert('Please add at least one PDF file.');
+        return;
+      }
+
+      const enableNumbering = document.getElementById('enable-page-numbering').checked;
+      const startNumber = parseInt(document.getElementById('start-number').value) || 1;
+      const omitRaw = document.getElementById('omit-pages').value;
+      const omitPages = omitRaw
+        .split(',')
+        .map(s => parseInt(s.trim()))
+        .filter(n => !isNaN(n) && n > 0);
+
+      try {
+        const mergedPdf = await PDFLib.PDFDocument.create();
+        const loadedPdfs = [];
+
+        // load all
+        for (const file of selectedFiles) {
+          const arrayBuffer = await file.arrayBuffer();
+          const pdf = await PDFLib.PDFDocument.load(arrayBuffer);
+          loadedPdfs.push(pdf);
+        }
+
+        // copy pages
+        let pageCounter = startNumber;
+        for (const pdf of loadedPdfs) {
+          const indices = pdf.getPageIndices();
+          const copiedPages = await mergedPdf.copyPages(pdf, indices);
+          for (const page of copiedPages) {
+            mergedPdf.addPage(page);
+          }
+        }
+
+        // apply page numbering
+        if (enableNumbering) {
+          const font = await mergedPdf.embedFont(PDFLib.StandardFonts.Helvetica);
+          const pages = mergedPdf.getPages();
+          let currentNumber = startNumber;
+
+          for (let i = 0; i < pages.length; i++) {
+            const humanIndex = i + 1;
+            if (!omitPages.includes(humanIndex)) {
+              const page = pages[i];
+              const { width, height } = page.getSize();
+              // draw footer text
+              page.drawText(`Page ${currentNumber}`, {
+                x: width / 2 - 25,
+                y: 20,
+                size: 10,
+                font: font,
+                color: PDFLib.rgb(0.15, 0.15, 0.15),
+              });
+              currentNumber++;
+            }
+          }
+        }
+
+        const mergedBytes = await mergedPdf.save();
+        const blob = new Blob([mergedBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+
+        // show download link
+        downloadLink.href = url;
+        downloadLink.download = 'merged.pdf';
+        downloadLink.classList.remove('hidden');
+
+        // optional: scroll to download
+        downloadLink.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      } catch (error) {
+        console.error('Merge error:', error);
+        alert('Could not merge PDFs. Make sure files are valid PDFs.');
+      }
+    };
+
+    // initial render
+    renderFileList();
+
+    // trigger add on 'enter' in file input? not needed
+  })();
+</script>
+</body>
+</html>
